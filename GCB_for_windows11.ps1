@@ -1,5 +1,5 @@
 # GCB Windows 11 Checker and Setter Script
-# Version 1.1
+# Version 1.2
 # Author: warden
 #
 # DISCLAIMER: This script modifies system security settings.
@@ -65,13 +65,21 @@ Function Write-Log {
 # --- Helper Functions ---
 
 # Function to check and set Registry values
+#
+# Comparison modes (most GCB registry toggles are exact values, but a few items such as
+# TWGCB-01-010-0327 "螢幕保護裝置逾時" specify a range/threshold rather than a single value):
+#   Equal         : current must equal $ExpectedValue (default; use for on/off toggles)
+#   AtMostNonZero : current must be > 0 AND <= $ExpectedValue (0 means "disabled/never", which is
+#                   NON-COMPLIANT); an existing stricter value within range is left untouched
+#                   instead of being overwritten to $ExpectedValue.
 Function Check-Set-RegistryValue {
     param(
         [Parameter(Mandatory=$true)] [string]$Path,
         [Parameter(Mandatory=$true)] [string]$Name,
         [Parameter(Mandatory=$true)] $ExpectedValue,
         [Parameter(Mandatory=$true)] [string]$Type,
-        [Parameter(Mandatory=$true)] [string]$Description
+        [Parameter(Mandatory=$true)] [string]$Description,
+        [ValidateSet("Equal", "AtMostNonZero")] [string]$Comparison = "Equal"
     )
 
     Write-Log "Checking: $Description" -Status "INFO"
@@ -81,7 +89,17 @@ Function Check-Set-RegistryValue {
         }
         $currentValue = (Get-ItemProperty -Path $Path -Name $Name -ErrorAction SilentlyContinue).$Name
 
-        if ($currentValue -eq $ExpectedValue) {
+        $isCompliant = $false
+        if ($Comparison -eq "AtMostNonZero") {
+            $currentNum = 0
+            if ([int]::TryParse("$currentValue", [ref]$currentNum)) {
+                $isCompliant = ($currentNum -gt 0) -and ($currentNum -le [int]$ExpectedValue)
+            }
+        } else {
+            $isCompliant = ($currentValue -eq $ExpectedValue)
+        }
+
+        if ($isCompliant) {
             Write-Log "Result: '$Name' is already compliant. (Value: $currentValue)" -Status "COMPLIANT"
         } else {
             Write-Log "Result: '$Name' is NON-COMPLIANT. (Current: '$currentValue', Expected: '$ExpectedValue')" -Status "FAILURE"
@@ -272,9 +290,8 @@ Write-Log "Section: User Settings (Registry-based)" -Status "INFO"
 # TWGCB-01-010-0326: 以密碼保護螢幕保護裝置 (啟用)
 Check-Set-RegistryValue -Path "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Control Panel\Desktop" -Name "ScreenSaverIsSecure" -ExpectedValue "1" -Type String -Description "以密碼保護螢幕保護裝置"
 
-# TWGCB-01-010-0327: 螢幕保護裝置逾時 (900秒)
-# Complex value (<=900). Script will enforce 900.
-Check-Set-RegistryValue -Path "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Control Panel\Desktop" -Name "ScreenSaveTimeOut" -ExpectedValue "900" -Type String -Description "螢幕保護裝置逾時"
+# TWGCB-01-010-0327: 螢幕保護裝置逾時 (1~900秒，不可為0/永不啟動) -> compliant when 0 < current <= 900
+Check-Set-RegistryValue -Path "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Control Panel\Desktop" -Name "ScreenSaveTimeOut" -ExpectedValue "900" -Type String -Comparison AtMostNonZero -Description "螢幕保護裝置逾時"
 
 
 # --- Script Completion ---

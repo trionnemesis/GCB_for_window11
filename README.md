@@ -121,12 +121,18 @@
 ---
 ## 參考文件
 
-* **政府組態基準 (GCB) 文件**: `TWGCB-01-010_Microsoft Windows 11政府組態基準說明文件v1.0_1121201.pdf` 
-* **專案目前採用基準**：TWGCB-01-010 **v1.0**（1121201）；此標示不代表已符合官方新版。
-* **官方列示版本（2026-09-20 查核）**：[NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/) 已列出 **v1.1（1141105 / 2025-11-05）**，提供 PDF、DOCX 與 SHA256。本次尚未進行 v1.0 → v1.1 逐條規則差異分析或腳本符合性驗證。
+* **政府組態基準 (GCB) 文件**: `TWGCB-01-010_Microsoft Windows 11政府組態基準說明文件v1.1_1141105.pdf`（現行官方版本；相應 GPO 範本為 v1.2_1141106）
+* **專案目前採用基準**：本指令碼已實作之 18 項規則期望值，均已對照 v1.1 結構化規則內容逐項核對，**全數相符**；惟 v1.1 文件全文共 431 項規則，本專案**僅涵蓋其中約 18 項**（帳戶原則、部分系統管理範本與防火牆設定），**尚未完成全面覆蓋**，詳見 [issue #13](https://github.com/trionnemesis/GCB_for_window11/issues/13)。
+* **交叉驗證來源**：因本工作階段網路政策持續封鎖 `www.nics.nat.gov.tw` / `download.nics.nat.gov.tw`（見下方變更紀錄），改以第三方開源專案 [Maxium1997/GCB-Checker](https://github.com/Maxium1997/GCB-Checker) 依官方 v1.1 文件（SHA256: `a679a0d8…08`）產生之結構化規則包 `rules/packs/TWGCB-01-010.json`（431 條）進行逐項核對；待可直接連線官方網站時仍建議以官方 PDF/DOCX 原文做最終確證。
 
 ## 變更紀錄
 
+* **2026-12-17（修正登錄檔範圍類項目的比對邏輯錯誤）**：核對 `TWGCB-01-010-0327`（螢幕保護裝置逾時）之官方規則語意時，發現 `Check-Set-RegistryValue` 先前僅支援完全相等 (`-eq`) 比對，但該項目實際規定為「1~900 秒之範圍（不可為 0/永不啟動）」而非單一固定值 900 秒——與先前（2026-07-17）已修正之帳戶原則比對邏輯屬同一類問題。
+    * **風險**：既有且**已合規**的更嚴格設定（例如螢幕保護逾時已設為 300 秒）會被誤判為 NON-COMPLIANT，並遭腳本改寫為 900 秒，等同不必要地放寬既有設定。
+    * **修正**：為 `Check-Set-RegistryValue` 新增 `-Comparison` 參數（`Equal` / `AtMostNonZero`，語意與 `Check-Set-SecurityPolicy` 既有參數一致），`TWGCB-01-010-0327` 改用 `AtMostNonZero`，使當前值於 1~900 秒區間內時視為合規並保留原值，僅在為 0（或無法解析）時才修正為 900 秒。其餘既有呼叫（`Equal`，預設值）行為不變。
+    * 指令碼版本號由 `1.1` 提升為 `1.2`（`GCB_for_windows11.ps1` 檔頭）。
+    * 同時將本指令碼已實作之 18 項規則期望值，逐一對照 [Maxium1997/GCB-Checker](https://github.com/Maxium1997/GCB-Checker) 之官方 v1.1 結構化規則包（`rules/packs/TWGCB-01-010.json`，431 條），確認**除本次修正的 0327 比對邏輯外，其餘 17 項期望值與比對語意均與 v1.1 一致**，無需調整。
+    * 本次未新增任何尚未實作之規則項目；issue #13（擴充至全部 431 項）維持開放。
 * **2026-09-20（官方證據更正，僅文件修正）**：透過瀏覽器實際載入 [NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/)，確認官方列示 `TWGCB-01-010_Microsoft Windows 11政府組態基準說明文件v1.1_1141105`，並附 PDF、DOCX 下載連結與 SHA256。
     * 撤回本次草稿及先前複核中「官方仍為 v1.0」「v1.1 無官方佐證／屬 AI 摘要誤傳」的結論。搜尋未找到新版不足以證明版本未變；下方歷史複核文字僅保留為當時紀錄，其版本判定由本次更正取代。
     * 移除本次草稿中與 Windows 11 無關的 macOS／Fortinet 敘述；官方清單已列出 Fortinet Fortigate 7 v1.0_1150626，不應再稱為預告項目。

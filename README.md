@@ -123,10 +123,14 @@
 
 * **政府組態基準 (GCB) 文件**: `TWGCB-01-010_Microsoft Windows 11政府組態基準說明文件v1.0_1121201.pdf` 
 * **專案目前採用基準**：TWGCB-01-010 **v1.0**（1121201）；此標示不代表已符合官方新版。
-* **官方列示版本（2026-09-20 查核）**：[NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/) 已列出 **v1.1（1141105 / 2025-11-05）**，提供 PDF、DOCX 與 SHA256。本次尚未進行 v1.0 → v1.1 逐條規則差異分析或腳本符合性驗證。
+* **官方列示版本（2026-09-20 查核）**：[NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/) 已列出 **v1.1（1141105 / 2025-11-05）**，提供 PDF、DOCX 與 SHA256。本次尚未進行 v1.0 → v1.1 逐條規則差異分析或腳本符合性驗證（進度詳見 issue #13；PR #15、#16 已針對已實作規則完成 v1.1 交叉驗證與一項修正）。
 
 ## 變更紀錄
 
+* **2026-12-20（排程複核，無版本異動）**：依排程任務核對 NICS（國家資通安全研究院）現行公告之 Windows 11 GCB 版本，以 [NICS 官方網站](https://www.nics.nat.gov.tw/)公布之最新資訊為準。
+    * 本工作階段直接連線 `www.nics.nat.gov.tw`、`download.nics.nat.gov.tw` 皆 DNS 解析失敗（環境網路政策封鎖，與歷次複核一致）。公開 web search 確認現行仍為 **TWGCB-01-010 v1.1（1141105）**／GPO v1.2（1141106），未查得 v1.2（或更新）文件版、或更新之 docx/pdf 公告。
+    * **分支合併狀態**：核對現有未合併分支，開放中的 PR #15（`claude/keen-hawking-9vp3dy`，2026-12-14，README 交叉驗證）與 PR #16（`claude/keen-hawking-g2ne2l`，2026-12-17，修正 `TWGCB-01-010-0327` 螢幕保護逾時比對邏輯）相對目前 `main`（`657cc99`）皆僅領先 1 個 commit、落後 0 個 commit，彼此修改檔案不同（PR #15 僅 README；PR #16 為 `GCB_for_windows11.ps1` + README），無衝突，皆可直接乾淨合併，建議維護者儘速合併此兩案以推進 issue #13 進度。
+    * 本次**未修改** `GCB_for_windows11.ps1` 任何檢測/設定邏輯或規則期望值，僅更新本文件之複核紀錄與日期。
 * **2026-09-20（官方證據更正，僅文件修正）**：透過瀏覽器實際載入 [NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/)，確認官方列示 `TWGCB-01-010_Microsoft Windows 11政府組態基準說明文件v1.1_1141105`，並附 PDF、DOCX 下載連結與 SHA256。
     * 撤回本次草稿及先前複核中「官方仍為 v1.0」「v1.1 無官方佐證／屬 AI 摘要誤傳」的結論。搜尋未找到新版不足以證明版本未變；下方歷史複核文字僅保留為當時紀錄，其版本判定由本次更正取代。
     * 移除本次草稿中與 Windows 11 無關的 macOS／Fortinet 敘述；官方清單已列出 Fortinet Fortigate 7 v1.0_1150626，不應再稱為預告項目。
